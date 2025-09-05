@@ -36,7 +36,7 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de PLU",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,0,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
@@ -56,15 +56,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de Departamentos",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,1,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante la descarga de Departamentos : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
     public boolean downloadBarcode(String path, String ipString) throws IOException {
@@ -77,15 +75,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de Barcode",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,4,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante descarga de Barcode : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -106,15 +102,13 @@ public class SyncDataDownloader {
         int taskCode = 4 + noteNumber; // Note 1 = 5, Note 2 = 6, etc.
 
         try {
-            sync.SDK_Initialize();
+
             long taskId = sync.SDK_ExecTaskA(ip, 1, taskCode, path, onProgress, 111);
             sync.SDK_WaitForTask(taskId);
             return progressResult.isSuccessful();
         } catch (Exception e) {
             logger.error("Error durante {}: {}", mensaje, e.getMessage(), e);
             return false;
-        } finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -128,15 +122,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de System Parameters",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,12291,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante descarga de System Parameters : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -157,15 +149,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de Label",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,8194,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante descarga de Label : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -179,15 +169,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de Advanced Barcodes",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,33,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante descarga de Barcodes : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -201,15 +189,13 @@ public class SyncDataDownloader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Descarga de Advertisement/Publicidad",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,1,11,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante Descarga de Advertisement/Publicidad : {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 

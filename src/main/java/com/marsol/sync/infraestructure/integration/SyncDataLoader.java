@@ -28,7 +28,7 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Cargando PLU",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,0,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
@@ -54,7 +54,7 @@ public class SyncDataLoader {
         try {
             Path path = Paths.get(filename);
             if(Files.exists(path)){
-                sync.SDK_Initialize();
+
                 long taskId = sync.SDK_ExecTaskA(ip, 0, sdkTaskCode, filename, onProgress, 111);
                 sync.SDK_WaitForTask(taskId);
                 return progressResult.isSuccessful();
@@ -73,15 +73,13 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Carga de Barcodes",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,4,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante la carga de Barcodes: {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -91,15 +89,13 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Carga de Label Document",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,8194,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante la carga de Label Document: {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -109,15 +105,13 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Carga de Label Element",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,8192,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante la carga de Label Element: {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -127,15 +121,13 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Carga de Label Background",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,8193,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
         }catch(Exception e){
             logger.error("Error durante la carga de Label Background: {}",e.getMessage(),e);
             return false;
-        }finally {
-            sync.SDK_Finalize();
         }
     }
 
@@ -146,7 +138,7 @@ public class SyncDataLoader {
         boolean success = false;
 
         try {
-            sync.SDK_Initialize();
+
             for (int intento = 1; intento <= maxIntentos; intento++) {
                 ProgressResult progressResult = new ProgressResult();
                 TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Carga de Advanced Barcodes", ipString, progressResult);
@@ -163,19 +155,18 @@ public class SyncDataLoader {
                         logger.info("La carga fue exitosa en el intento {}.", intento);
                         break;
                     } else {
-                        sync.SDK_Initialize();
+
 
                         logger.warn("La carga no fue exitosa en el intento {}.", intento);
                     }
                 } catch (Exception e) {
-                    sync.SDK_Initialize();
+
                     logger.error("Error durante la carga en el intento {}: {}", intento, e.getMessage(), e);
                 }
-                sync.SDK_Initialize();
-                Thread.sleep(1000); // esperar entre intentos
+
             }
-        } finally {
-            sync.SDK_Finalize();
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
         }
 
 
@@ -194,7 +185,7 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Borrado de PLU",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,0,34,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();
@@ -281,7 +272,7 @@ public class SyncDataLoader {
         ProgressResult progressResult = new ProgressResult();
         TSDKOnProgressEvent onProgress = ProgressEventFactory.create("Creado archivo?",ipString,progressResult);
         try{
-            sync.SDK_Initialize();
+
             idTask = sync.SDK_ExecTaskA(ip,2,0,path,onProgress,111);
             sync.SDK_WaitForTask(idTask);
             return progressResult.isSuccessful();

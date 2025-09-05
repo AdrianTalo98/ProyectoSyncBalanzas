@@ -118,7 +118,7 @@ public class ScalesNetworkController {
         for (Scale scale : scales) {
             logger.debug("Evaluando balanza: {}",scale.getiP_Balanza());
             String ip = scale.getiP_Balanza();
-            if (!ip.contains("10.105.197.")){
+            if (!(ip.startsWith("10.0.2.") || ip.startsWith("10.105.197."))) {
                 logger.debug("Balanza {} no es de lab.",ip);
                 //scales.remove(scale);
             }else{

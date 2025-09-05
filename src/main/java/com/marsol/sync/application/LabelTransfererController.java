@@ -1,5 +1,6 @@
 package com.marsol.sync.application;
 
+import com.marsol.sync.domain.model.Scale;
 import com.marsol.sync.domain.service.LabelsTransferService;
 import com.marsol.sync.infraestructure.api.ScaleService;
 import com.marsol.sync.infraestructure.integration.SyncDataLoader;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.util.Collections;
 import java.util.List;
 
@@ -17,7 +19,7 @@ import java.util.List;
 public class LabelTransfererController {
 
     @Value("${label.path}")
-    private String directory;
+    private String label_path;
 
     Logger logger = LoggerFactory.getLogger(LabelTransfererController.class);
 
@@ -32,18 +34,24 @@ public class LabelTransfererController {
 
     }
 
-    public void loadLabels(String Ip){
+    public void loadLabels(Scale scale){
         try{
+            String directory = label_path + scale.getFormato() + File.separator;
+
             List<String> labelsTransferFiles = labelsTransferService.getLabelsFiles(directory);
             logger.info("LabelsFiles: {}", labelsTransferFiles);
-            logger.info("Cargando etiquetas balanza Ip: {}", Ip);
-
+            logger.info("Cargando etiquetas balanza Ip: {}", scale.getiP_Balanza());
+            int contador = 1;
             for(String label : labelsTransferFiles){
+                logger.info("Cargando etiquetas numero: {} para balanza Ip: {}",contador, scale.getiP_Balanza());
                 syncDataLoader = new SyncDataLoader();
-                syncDataLoader.loadFormatLabel(label,Ip,111);
-                syncDataLoader.loadBackgroundLabel(label, Ip, 111);
-                syncDataLoader.loadFileLabel(label,Ip,111);
+
+                syncDataLoader.loadFormatLabel(label,scale.getiP_Balanza(),111);
+                syncDataLoader.loadBackgroundLabel(label, scale.getiP_Balanza(), 111);
+                syncDataLoader.loadFileLabel(label,scale.getiP_Balanza(),111);
+                contador++;
             }
+            logger.info("Etiquetas procesadas para balanza Ip: {}", scale.getiP_Balanza());
 
 
         } catch (RuntimeException e) {

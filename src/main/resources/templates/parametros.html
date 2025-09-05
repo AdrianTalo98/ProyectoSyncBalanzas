@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Parametros del sistema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Navbar -->
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">Asignación de usuarios y contraseña Balanzas</h2>
+
+    <div class="text-center">
+        <!-- Botones que abren modales -->
+        <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#modalMasiva">
+            Carga Masiva
+        </button>
+
+        <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalSolitario">
+            Carga Solitaria
+        </button>
+    </div>
+</div>
+
+<!-- Modal Carga Masiva -->
+<div class="modal fade" id="modalMasiva" tabindex="-1" aria-labelledby="modalMasivaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalMasivaLabel">Carga Masiva</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+
+
+                <div class="alert alert-danger" role="alert">
+                    La carga masiva afectará los usuarios ya creados; se remplazan los usuarios antiguos por los nuevos.
+                    Asegurese de indicar usuario, contraseña y el rol que tendrá el usuario.
+                </div>
+
+                <p>Los roles que pueden tener los usuarios son los siguientes:</p>
+                <div class="mb-3">
+                    <label for="rol" class="form-label">Seleccione rol</label>
+                    <select class="form-select" id="rol" name="rol">
+                        <option value="2">Empleado</option>
+                        <option value="3">Sistema</option>
+                        <option value="4">Administrador</option>
+                    </select>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-primary">Subir</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Carga Solitaria -->
+<div class="modal fade" id="modalSolitario" tabindex="-1" aria-labelledby="modalSolitarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalSolitarioLabel">Carga Solitaria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                Aquí puedes ingresar manualmente el usuario y contraseña.
+                <!-- Ejemplo de formulario -->
+                <form>
+                    <div class="mb-3">
+                        <label class="form-label">Usuario</label>
+                        <input type="text" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" class="form-control">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-success">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

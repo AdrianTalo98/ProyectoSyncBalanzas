@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -65,11 +66,41 @@ public class DeleteProductsController {
         }
     }
 
-    public void deleteProducts2(Scale scale){
-        logger.info("Comenzando proceso de eliminación2 de productos balanza -> {}",scale.getiP_Balanza());
+    public void deleteProductsDual(List<Scale> scales) throws Exception {
+        logger.info("Comenzando proceso de eliminación balanzas Dual");
 
-        //antes necesito pasarle el archivo, por lo que debo generarlo arriba
-        deleteScaleProductService.deleteFromScale2(scale);
+        List<Item> allItemsDptoServer = new ArrayList<>();
+        List<Integer> allScaleProducts = new ArrayList<>();
+        List<Integer> productsToDelete;
+
+
+
+        for (Scale s : scales){
+            List<Item> serverProducts = dataExtractionService.getItems(s.getStore(),s.getDepartamento(),s.isEsAutoservicio());
+            allItemsDptoServer.addAll(serverProducts);
+            List<Integer> scaleProducts = scaleDataReaderService.getProductFromScale(s);
+            allScaleProducts.addAll(scaleProducts);
+
+        }
+
+        productsToDelete = productComparisonService.compareProducts(allItemsDptoServer, allScaleProducts,scales.get(0));
+
+        if (productsToDelete != null && !productsToDelete.isEmpty()) {
+            writeDeleteFileService.generateDeleteFile(productsToDelete, scales.get(0));
+            deleteScaleProductService.deleteFromScale(scales.get(0));
+            logger.info("Archivo de eliminación generado con {} productos para balanza {}",
+                    productsToDelete.size(), scales.get(0).getiP_Balanza());
+        } else {
+            logger.info("No hay productos para eliminar en la balanza {}", scales.get(0).getiP_Balanza());
+        }
+
+
+
+
+
+
+
+
 
     }
 

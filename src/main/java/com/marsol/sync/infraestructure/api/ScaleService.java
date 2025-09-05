@@ -132,38 +132,40 @@ public class ScaleService {
         return "";
     }
 
-	public Scale getScalesByIP(String ip) {
+	public List<Scale> getScalesByIP(String ip) {
 		try {
 			String marca = "HPRT"; // Puedes parametrizar si lo necesitas
 			String scalesJson = getScalesByMarca(marca);
 
 			if (scalesJson == null || scalesJson.isEmpty()) {
 				logger.warn("[ScaleService] No se obtuvieron escalas para la marca '{}'.", marca);
-				return null;
+				return Collections.emptyList();
 			}
 
 			Gson gson = new Gson();
 			Type listType = new TypeToken<List<Scale>>() {}.getType();
 			List<Scale> allScales = gson.fromJson(scalesJson, listType);
 
-			// Buscar la primera balanza que coincida con la IP
-			Optional<Scale> result = allScales.stream()
+			// Buscar todas las balanzas que coincidan con la IP
+			List<Scale> matchedScales = allScales.stream()
 					.filter(scale -> scale.getiP_Balanza() != null && scale.getiP_Balanza().equals(ip))
-					.findFirst();
+					.collect(Collectors.toList());
 
-			if (result.isPresent()) {
-				logger.info("[ScaleService] Balanza encontrada con IP '{}'.", ip);
-				return result.get();
+			if (matchedScales.isEmpty()) {
+				logger.warn("[ScaleService] No se encontraron balanzas con la IP '{}'.", ip);
 			} else {
-				logger.warn("[ScaleService] No se encontró ninguna balanza con la IP '{}'.", ip);
+				logger.info("[ScaleService] {} balanza(s) encontrada(s) con IP '{}'.", matchedScales.size(), ip);
 			}
 
+			return matchedScales;
+
 		} catch (Exception e) {
-			logger.error("[ScaleService] Error al buscar balanza por IP '{}': {}", ip, e.getMessage(), e);
+			logger.error("[ScaleService] Error al buscar balanzas por IP '{}': {}", ip, e.getMessage(), e);
 		}
 
-		return null;
+		return Collections.emptyList();
 	}
+
 
 
 }

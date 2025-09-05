@@ -82,8 +82,11 @@ public class ScaleWebService {
         //OK
             if (etiquetas != null) {
             // Procesar etiquetas
+            List<Scale> scales = scaleService.getScalesByIP(ipDst);
+            Scale scale = scales.isEmpty() ? null : scales.get(0);
 
-            labelTransfererController.loadLabels(ipDst);
+
+                labelTransfererController.loadLabels(scale);
         }
 
         //CODIGOS DE BARRA AVANZADOS
@@ -123,11 +126,12 @@ public class ScaleWebService {
         if (imagenes != null) {
             // Procesar imágenes
             // MISMA LOGICA ANTERIOR, IRÁ A BUSCAR LAS IMAGENES AL SERVIDOR YA QUE ACCEDER A UN EQUIPO Y SACAR LA DATA..
-            Scale scaleTemp = new Scale();
-            scaleTemp.setiP_Balanza(ipDst);
-            scaleTemp.setDepartamento(depto);
-            scaleTemp.setStore(store);
-            scaleTemp.setEsAutoservicio(esAutoservicio);
+//            Scale scaleTemp = new Scale();
+//            scaleTemp.setiP_Balanza(ipDst);
+//            scaleTemp.setDepartamento(depto);
+//            scaleTemp.setStore(store);
+//            scaleTemp.setEsAutoservicio(esAutoservicio);
+            Scale scaleTemp = scaleService.getScalesByIP(ipDst).get(0);
             imagesTransferService.cargarLayout(scaleTemp);
             //necesito tienda, departamento e ip
 
@@ -135,81 +139,43 @@ public class ScaleWebService {
 
         //OK
         if (plu != null) {
-            Path pluFile = null;
-            List<Path> notasFiles = new ArrayList<>();
+
+            Path tempFile = null;
+            Path tempFileNote1 = null;
+            Path tempFileNote2 = null;
+            Path tempFileNote3 = null;
+            Path tempFileNote4 = null;
 
             try {
-                // Crear archivo temporal para PLU
+                tempFile = Files.createTempFile("pluTemp", ".txt");
+                tempFileNote1 = Files.createTempFile("noteTemp1", ".txt");
+                tempFileNote2 = Files.createTempFile("noteTemp2", ".txt");
+                tempFileNote3 = Files.createTempFile("noteTemp3", ".txt");
+                tempFileNote4 = Files.createTempFile("noteTemp4", ".txt");
 
-//                Scale scale = new Scale();
-//                scale.setId(2488);
-//                scale.setStore(72);
-//                scale.setFormato("Hiper");
-//                scale.setNombre("HPRTLab222");
-//                scale.setDepartamento(94);
-//                scale.setiP_Balanza("10.105.197.19");
-//                scale.setMarca("HPRT");
-//                scale.setModelo("iaaiaaa");
-//                scale.setEsAutoservicio(true);
-//                scale.setCargaMaestra(false);
-//                scale.setCargaLayout(false);
-//                scale.setEsDual(false);
-//                scale.setStatus("1");
-//                scale.setLastUpdate("30-07-25 11:12:26");
-//                scale.setUserUpdate("Marsol");
+                // 🔽 Usas los archivos
+                syncDataDownloader.downloadPLU(tempFile.toString(), ipSource);
+                syncDataLoader.loadPLU(tempFile.toString(), ipDst);
 
-                Scale scale = scaleService.getScalesByIP(ipDst);
+                syncDataDownloader.downloadNote(1, tempFileNote1.toString(), ipSource);
+                syncDataDownloader.downloadNote(2, tempFileNote2.toString(), ipSource);
+                syncDataDownloader.downloadNote(3, tempFileNote3.toString(), ipSource);
+                syncDataDownloader.downloadNote(4, tempFileNote4.toString(), ipSource);
 
-
-
-                deleteProductsController.deleteProducts2(scale);
-                dataTransformationService.transformDataNotes(scale);
-                dataTransformationService.transformDataPLUs(scale);
-
-                pluFile = Files.createTempFile("plu", ".txt");
-
-                // Descargar archivo PLU
-                //syncDataDownloader.downloadPLU(pluFile.toString(), ipSource);
-
-                //syncDataLoader.loadPLU("C:\\Users\\sistemas\\Desktop\\aer.txt", ipDst);
-
-                Scale scale2 = scaleService.getScalesByIP(ipSource);
-
-                scale.setStore(scale2.getStore());
-                scale.setDepartamento(scale2.getDepartamento());
-
-                dataLoadingService.loadPlu(scale);
-
-                //syncDataLoader.loadPLU(pluFile.toString(), ipDst);
-                // Crear y descargar 4 archivos de notas
-                for (int i = 1; i <= 4; i++) {
-                    Path notaFile = Files.createTempFile("note" + i, ".txt");
-                    notasFiles.add(notaFile);
-
-                    // Descargar nota correspondiente
-                    syncDataDownloader.downloadNote(i, notaFile.toString(), ipSource);
-                    syncDataLoader.loadNotes(notaFile.toString(),ipDst,i);
-                }
-
-            } catch (IOException e) {
-                e.printStackTrace();
+                syncDataLoader.loadNotes(tempFileNote1.toString(), ipDst, 1);
+                syncDataLoader.loadNotes(tempFileNote2.toString(), ipDst, 2);
+                syncDataLoader.loadNotes(tempFileNote3.toString(), ipDst, 3);
+                syncDataLoader.loadNotes(tempFileNote4.toString(), ipDst, 4);
 
             } finally {
-                // Eliminar archivo PLU
-                try {
-                    if (pluFile != null) Files.deleteIfExists(pluFile);
-                } catch (IOException e) {
-                    System.err.println("Error al eliminar archivo PLU: " + e.getMessage());
-                }
-                // Eliminar notas
-                for (Path nota : notasFiles) {
-                    try {
-                        if (nota != null) Files.deleteIfExists(nota);
-                    } catch (IOException e) {
-                        System.err.println("Error al eliminar archivo de nota: " + e.getMessage());
-                    }
-                }
+                // 🔽 Intentar borrar todos los archivos
+                try { if (tempFile != null) Files.deleteIfExists(tempFile); } catch (Exception ignored) {}
+                try { if (tempFileNote1 != null) Files.deleteIfExists(tempFileNote1); } catch (Exception ignored) {}
+                try { if (tempFileNote2 != null) Files.deleteIfExists(tempFileNote2); } catch (Exception ignored) {}
+                try { if (tempFileNote3 != null) Files.deleteIfExists(tempFileNote3); } catch (Exception ignored) {}
+                try { if (tempFileNote4 != null) Files.deleteIfExists(tempFileNote4); } catch (Exception ignored) {}
             }
+
         }
 
         if(sysparameters !=null){

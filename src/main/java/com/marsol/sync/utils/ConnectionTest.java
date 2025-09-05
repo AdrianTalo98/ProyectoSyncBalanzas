@@ -16,7 +16,7 @@ public class ConnectionTest {
     private static final Logger logger = LoggerFactory.getLogger(ConnectionTest.class);
 
     //@Value("${wm.ping.max_attemps}")
-    private static int max_attempts = 5;
+    private static int max_attempts = 2;
 
     public static boolean sendPingRequest(String ipAddress) throws IOException {
         boolean result = false;

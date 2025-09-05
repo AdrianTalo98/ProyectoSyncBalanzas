@@ -1,6 +1,9 @@
 package com.marsol.sync;
 
+import com.marsol.sync.infraestructure.adapter.SyncManager;
+import com.marsol.sync.infraestructure.adapter.SyncSDKIntf;
 import com.sun.jna.NativeLibrary;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -16,13 +19,19 @@ public class MainClass implements CommandLineRunner {
 
     private static final Logger logger = LoggerFactory.getLogger(MainClass.class);
 
+    private final SyncSDKIntf sync = SyncManager.getInstance();
     public static void main(String[] args) {
+        System.out.println("---");
+        System.out.println(System.getProperty("java.library.path"));
+
+        System.out.println("---");
         SpringApplication.run(MainClass.class, args);
     }
 
     @Override
     public void run(String... args) {
         logger.info("Aplicación iniciada correctamente.");
+        sync.SDK_Initialize(); //
 
         try {
             NativeLibrary lib = NativeLibrary.getInstance("SyncSDK");
@@ -32,5 +41,11 @@ public class MainClass implements CommandLineRunner {
         }
 
         // Si quieres hacer algo extra al iniciar, lo pones aquí.
+    }
+
+    @PreDestroy
+    public void onExit() {
+        logger.info("Cerrando aplicación, liberando SDK...");
+        sync.SDK_Finalize(); // Finalizar UNA sola vez al cerrar
     }
 }

@@ -66,27 +66,9 @@ public class WebController {
         return "index";
     }
 
-    @PostMapping("/cargar")
-    public String cargarArchivo(@RequestParam("archivo") MultipartFile archivo,
-                                @RequestParam(name = "marca", required = false, defaultValue = "HPRT") String marca,
-                                Model model) {
-        if (archivo.isEmpty()) {
-            model.addAttribute("mensaje", "Por favor, seleccione un archivo.");
-            return "cargar";
-        }
-
-        // Aquí puedes procesar el archivo Excel
-        // Por ejemplo, guardarlo o leer su contenido con Apache POI
-
-
-
-        model.addAttribute("mensaje", "Archivo cargado exitosamente: " + archivo.getOriginalFilename());
-        return "cargar";
-    }
-
-    @GetMapping("/cargar")
+    @GetMapping("/parametros")
     public String mostrarFormularioCarga() {
-        return "cargar";
+        return "parametros";
     }
 
     @GetMapping("/probar")
@@ -110,9 +92,6 @@ public class WebController {
 
         return "resultadoProbar"; // Thymeleaf buscará resultadoProbar.html
     }
-
-
-
 
     @GetMapping("/procesarIps")
     public String procesarIps(

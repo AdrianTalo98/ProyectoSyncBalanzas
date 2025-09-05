@@ -3,6 +3,7 @@ package com.marsol.sync.domain.service;
 import com.marsol.sync.application.BarCodeTransferController;
 import com.marsol.sync.application.DeleteProductsController;
 import com.marsol.sync.application.LabelTransfererController;
+import com.marsol.sync.application.SystemParametersController;
 import com.marsol.sync.domain.model.Scale;
 import com.marsol.sync.infraestructure.api.AdvertisingService;
 import com.marsol.sync.infraestructure.api.LogService;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
@@ -37,6 +39,7 @@ public class ScaleQueueService {
     private final LogService logService;
     private final AdvertisingService advertisingService;
     private final BarCodeTransferController barCodeTransferController;
+    private final SystemParametersController systemParametersController;
 
     private final SyncDataLoader syncDataLoader;
 
@@ -47,7 +50,9 @@ public class ScaleQueueService {
                              ImagesTransferService imagesTransferService,
                              ScaleService scaleService,
                              DeleteProductsController deleteProductsController,
-                             LogService logService, AdvertisingService advertisingService, BarCodeTransferController barCodeTransferController,
+                             LogService logService, AdvertisingService advertisingService,
+                             BarCodeTransferController barCodeTransferController,
+                             SystemParametersController systemParametersController,
                              SyncDataLoader syncDataLoader
     ) {
         this.dataTransformationService = dataTransformationService;
@@ -59,6 +64,7 @@ public class ScaleQueueService {
         this.logService = logService;
         this.advertisingService = advertisingService;
         this.barCodeTransferController = barCodeTransferController;
+        this.systemParametersController = systemParametersController;
         this.syncDataLoader = syncDataLoader;
     }
 
@@ -124,43 +130,72 @@ public class ScaleQueueService {
     /**
      * Procesa las Balanzas en la cola de prioridad y elimina las referencias del mapa.
      */
-    public void processPriorityQueue() throws IOException {
+    public void processPriorityQueue() throws Exception {
         Queue<Scale> priorityQueue = globalStore.getPriorityQueue();
         Map<Integer, LocalDateTime> scaleMap = globalStore.getPriorityMap();
 
         while(!priorityQueue.isEmpty()) {
             Scale scale = priorityQueue.poll();
-            if(scale != null) {
-                logger.info("Procesando balanza: {}", scale.getiP_Balanza());
-                if(!ConnectionTest.sendPingRequest(scale.getiP_Balanza())){
+
+            if(!scale.isEsDual()){
+                if(scale != null) {
+                    logger.info("Procesando balanza: {}", scale.getiP_Balanza());
+                    if(!ConnectionTest.sendPingRequest(scale.getiP_Balanza())){
+                        scaleMap.remove(scale.getId());
+                        throw new RuntimeException("Error de conexión con la balanza -> "+scale.getiP_Balanza());
+                    }
+                    //Logica de procesamiento de la balanza...
+
+                    //Eliminación de productos obsoletos
+                    deleteProductsController.deleteProducts(scale);
+                    dataTransformationService.transformDataNotes(scale);
+                    dataTransformationService.transformDataPLUs(scale);
+
+                    dataLoadingService.loadNotes(scale);
+                    dataLoadingService.loadPlu(scale);
+
+                    //carga de publicidades!
+                    advertisingService.cargaPublicidad(scale);
+
+                    //Eliminar del mapa de duplicados
                     scaleMap.remove(scale.getId());
-                    throw new RuntimeException("Error de conexión con la balanza -> "+scale.getiP_Balanza());
+                    logger.debug("Balanza {} eliminada del mapa de control de duplicados.",scale.getiP_Balanza());
                 }
 
+            }else{
+                if(scale != null) {
+                    logger.info("Procesando balanza: {}", scale.getiP_Balanza());
+                    if(!ConnectionTest.sendPingRequest(scale.getiP_Balanza())){
+                        scaleMap.remove(scale.getId());
+                        throw new RuntimeException("Error de conexión con la balanza -> "+scale.getiP_Balanza());
+                    }
 
-                //Logica de procesamiento de la balanza...
+                    //Logica de procesamiento de la balanza...
 
+                    List<Scale> scaless = scaleService.getScalesByIP(scale.getiP_Balanza());
 
-                //Eliminación de productos obsoletos
-                deleteProductsController.deleteProducts(scale);
-                dataTransformationService.transformDataNotes(scale);
-                dataTransformationService.transformDataPLUs(scale);
+                    for (Scale s : scaless){
+                        //Eliminación de productos obsoletos
+                        dataTransformationService.transformDataNotes(s);
+                        dataTransformationService.transformDataPLUs(s);
+                    }
 
-                dataLoadingService.loadNotes(scale);
-                dataLoadingService.loadPlu(scale);
+                    for (Scale s : scaless) {
+                        // Accede a los atributos de cada Scale
+                        dataLoadingService.loadNotes(s);
+                        dataLoadingService.loadPlu(s);
+                    }
+                    deleteProductsController.deleteProductsDual(scaless);
 
-                //carga de publicidades!
-                advertisingService.cargaPublicidad(scale);
+                    //carga de publicidades!
+                    advertisingService.cargaPublicidad(scale);
 
-
-
-
-
-
-                //Eliminar del mapa de duplicados
-                scaleMap.remove(scale.getId());
-                logger.debug("Balanza {} eliminada del mapa de control de duplicados.",scale.getiP_Balanza());
+                    //Eliminar del mapa de duplicados
+                    scaleMap.remove(scale.getId());
+                    logger.debug("Balanza {} eliminada del mapa de control de duplicados.",scale.getiP_Balanza());
+                }
             }
+
         }
     }
 
@@ -180,41 +215,91 @@ public class ScaleQueueService {
                         scaleSet.remove(scale.getId());
                         throw new RuntimeException("Error de conexión con la balanza -> "+scale.getiP_Balanza());
                     }
-                    //Logica de procesamiento de la balanza forzada...
 
-//                    //Eliminación productos obsoletos
-                    deleteProductsController.deleteProducts(scale);
-                    dataTransformationService.transformDataNotes(scale);
-                    dataTransformationService.transformDataPLUs(scale);
+                    //Si no es una balanza dual
+                    if(!scale.isEsDual()){
 
-//                    //Carga de etiquetas
-                    labelsTransferService.loadLabels(scale.getiP_Balanza());
+                        //Logica de procesamiento de la balanza forzada...
 
-                    //carga codigos avanzados
-                    barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
+                        dataTransformationService.transformDataNotes(scale);
+                        dataTransformationService.transformDataPLUs(scale);
 
+                        //Carga PLU y Notas
 
-                    //Cargar imágenes
-                    if(scale.isEsAutoservicio() && scale.isCargaLayout()){
-                        imagesTransferService.cargarLayout(scale);
-                        scaleService.updateCargaLayout(scale);
+                        dataLoadingService.loadNotes(scale);
+                        dataLoadingService.loadPlu(scale);
+                        deleteProductsController.deleteProducts(scale);
+
+                        barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
+
+                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+
+                        //Carga de etiquetas
+                        labelsTransferService.loadLabels(scale);
+
+                        //Cargar imágenes
+
+                        if(scale.isEsAutoservicio()){
+                            imagesTransferService.cargarLayout(scale);
+                            scaleService.updateCargaLayout(scale);
+                        }
+
+                        //Carga de publicidades
+                        advertisingService.cargaPublicidad(scale);
+
+                        //Cambio a false del parametro carga maestra
+                        scaleService.updateCargaMaestra(scale);
+
+                        //Eliminar del set de duplicados
+                        scaleSet.remove(scale.getId());
                     }
-//
-                    //Carga PLU y Notas
-                    dataLoadingService.loadNotes(scale);
-                    dataLoadingService.loadPlu(scale);
 
-                    //Carga de publicidades
-                    advertisingService.cargaPublicidad(scale);
+                    else {
+                        // CASO EN EL QUE SEA UNA BALANZA DUAL
+                        List<Scale> scaless = scaleService.getScalesByIP(scale.getiP_Balanza());
 
-                    scaleService.updateCargaMaestra(scale);
+                        for(Scale s : scaless){
+                            dataTransformationService.transformDataNotes(s);
+                            dataTransformationService.transformDataPLUs(s);
+                        }
 
-                    //Eliminar del set de duplicados
-                    scaleSet.remove(scale.getId());
+                        barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
+
+                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+
+                        //Carga PLU y Notas
+
+                        for (Scale s : scaless) {
+                            // Accede a los atributos de cada Scale
+                            dataLoadingService.loadNotes(s);
+                            dataLoadingService.loadPlu(s);
+                        }
+                        deleteProductsController.deleteProductsDual(scaless);
+                        labelsTransferService.loadLabels(scale);
+
+
+                        for (Scale s : scaless) {
+                            if(s.isEsAutoservicio() && s.isCargaLayout()){
+                                imagesTransferService.cargarLayout(s);
+                            }
+                        }
+                        scaleService.updateCargaLayout(scale);
+                        advertisingService.cargaPublicidad(scale);
+
+                        scaleService.updateCargaMaestra(scale);
+                        scaleSet.remove(scale.getId());
+                    }
+
+
                     logger.debug("Balanza {} eliminada del set de control de duplicados.",scale.getiP_Balanza());
+                } catch (RuntimeException | IOException e) {
+                    logger.error("Error durante el proceso de actualización forzada de balanza {}",
+                            scale.getiP_Balanza(), e);
+                    throw new RuntimeException(e);
                 } catch (Exception e) {
-                    logger.error("Error durante el proceso de actualización forzada de balanza {}",scale.getiP_Balanza());
+                    throw new RuntimeException(e);
                 }
+
 
             }
         }
