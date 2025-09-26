@@ -1,6 +1,7 @@
 package com.marsol.sync.domain.service;
 
 import com.marsol.sync.domain.model.Scale;
+import com.marsol.sync.infraestructure.integration.SyncDataDownloader;
 import com.marsol.sync.infraestructure.integration.SyncDataLoader;
 import com.marsol.sync.utils.ConnectionTest;
 import org.slf4j.Logger;
@@ -9,18 +10,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.stream.Stream;
 
 @Service
 public class DeleteScaleProductService {
     private final static Logger logger = LoggerFactory.getLogger(DeleteScaleProductService.class);
     private final SyncDataLoader syncDataLoader;
+    private final SyncDataDownloader syncDataDownloader;
 
     @Value("${directory.pendings}")
     private String pendings;
@@ -29,8 +33,9 @@ public class DeleteScaleProductService {
     private String directoryDelete;
 
     @Autowired
-    public DeleteScaleProductService(SyncDataLoader syncDataLoader) {
+    public DeleteScaleProductService(SyncDataLoader syncDataLoader, SyncDataDownloader syncDataDownloader) {
         this.syncDataLoader = syncDataLoader;
+        this.syncDataDownloader = syncDataDownloader;
     }
 
     public void deleteFromScale(Scale scale) throws Exception {
@@ -112,4 +117,71 @@ public class DeleteScaleProductService {
         }
 
     }
+
+    public void deleteDepto(Scale scale, int Dpto) {
+        Path tempFile = null;
+        Path outputFile = null;
+        try {
+            // 1. Crear archivo temporal de entrada
+            tempFile = Files.createTempFile("miTemp_", ".txt");
+
+            // 2. Descargar archivo PLU desde la balanza
+            syncDataDownloader.downloadPLU(tempFile.toString(), scale.getiP_Balanza());
+
+            // 3. Crear archivo de salida donde guardaremos solo los LFCode
+            outputFile = Files.createTempFile("LFCodeDepto_", ".txt");
+
+            // 4. Escribir la cabecera
+            Files.writeString(outputFile, "LFCode\n");
+
+            // 5. Leer línea por línea del archivo original
+            try (BufferedReader br = Files.newBufferedReader(tempFile)) {
+                String linea;
+                boolean primera = true; // para saltar cabecera
+
+                while ((linea = br.readLine()) != null) {
+                    if (primera) {
+                        primera = false;
+                        continue;
+                    }
+
+                    // Dividir por tabulaciones
+                    String[] campos = linea.split("\t");
+
+                    if (campos.length > 2) {
+                        int deptoArchivo = Integer.parseInt(campos[2]);
+
+                        if (deptoArchivo == Dpto) {
+                            String lfCode = campos[0]; // Columna LFCode
+                            // Añadir al archivo de salida
+                            Files.writeString(outputFile, lfCode + "\n", StandardOpenOption.APPEND);
+                        }
+                    }
+                }
+            }
+
+            boolean result = syncDataLoader.deletePLU(outputFile.toString(), scale.getiP_Balanza());
+            if (result) {
+                logger.info("Departamento {} borrado correctamente de la balanza {}", Dpto, scale.getiP_Balanza());
+            }
+
+        } catch (RuntimeException | IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            // 6. Eliminar archivos temporales
+            try {
+                if (tempFile != null) {
+                    Files.deleteIfExists(tempFile);
+                }
+                if (outputFile != null) {
+                    Files.deleteIfExists(outputFile);
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+
+
 }

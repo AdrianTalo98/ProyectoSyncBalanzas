@@ -55,7 +55,7 @@ public class ScalesNetworkController {
     }
     @Scheduled(fixedRateString = "60000")
     public void scheduleTaskForced(){
-        logger.info("Actualizando Set de Balanzas Actualizacion Forzada.");
+        //logger.info("Actualizando Set de Balanzas Actualizacion Forzada.");
         if(labMode){
             fetchScalesUpdateFromLab();
         }else {

@@ -27,8 +27,8 @@ public class DeleteScaleProductServiceTest {
         @Bean
         public SyncDataLoader syncDataLoader() {return new SyncDataLoader();}
 
-        @Bean
-        public DeleteScaleProductService deleteScaleProductService() {return new DeleteScaleProductService(syncDataLoader());}
+//        @Bean
+//        public DeleteScaleProductService deleteScaleProductService() {return new DeleteScaleProductService(syncDataLoader());}
 
         @Bean
         public SyncDataDownloader syncDataDownloader() {return new SyncDataDownloader();}

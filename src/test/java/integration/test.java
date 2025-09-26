@@ -27,6 +27,7 @@ public class test {
 
     private SyncDataDownloader syncDataDownloader = new SyncDataDownloader();
 
+
     @Test
     public void test2() throws IOException {
 
@@ -37,7 +38,7 @@ public class test {
     public void test3() throws IOException, InterruptedException {
 
         String archivo = "C:\\Users\\Balanzas\\Desktop\\prueba\\advancedCode.txt";
-        String ip = "10.134.106.22";
+        String ip = "10.105.197.18";
         SyncDataLoader syncDataLoader = new SyncDataLoader();
         syncDataLoader.loadAdvancedBarcodes(archivo,ip);
     }
@@ -276,7 +277,7 @@ public class test {
         SyncSDKIntf sync = SyncManager.getInstance();
         sync.SDK_Initialize();
 
-        String ip = "10.98.33.137";
+        String ip = "10.173.73.137";
 
         try {
             SyncDataLoader loader = new SyncDataLoader();
@@ -290,22 +291,22 @@ public class test {
                     ip
             );
 
-            // 2️⃣ Cargar etiquetas (formato, fondo y archivo)
-            List<String> labelFiles = labelsService.getLabelsFiles(
-                    "C:\\Users\\Balanzas\\Desktop\\labels"
-            );
-            for (String label : labelFiles) {
-                loader.loadFormatLabel(label, ip, 111);
-                loader.loadBackgroundLabel(label, ip, 111);
-                loader.loadFileLabel(label, ip, 111);
-            }
+//            // 2️⃣ Cargar etiquetas (formato, fondo y archivo)
+//            List<String> labelFiles = labelsService.getLabelsFiles(
+//                    "C:\\Users\\Balanzas\\Desktop\\labels"
+//            );
+//            for (String label : labelFiles) {
+//                loader.loadFormatLabel(label, ip, 111);
+//                loader.loadBackgroundLabel(label, ip, 111);
+//                loader.loadFileLabel(label, ip, 111);
+//            }
 
-            // 3️⃣ Cargar parámetros del sistema
-            loader.loadSystemParameters(
-                    "C:\\Users\\Balanzas\\Desktop\\prueba\\ParametrosSDK.txt",
-                    ip,
-                    111
-            );
+//            // 3️⃣ Cargar parámetros del sistema
+//            loader.loadSystemParameters(
+//                    "C:\\Users\\Balanzas\\Desktop\\prueba\\ParametrosSDK.txt",
+//                    ip,
+//                    111
+//            );
 
 
 
@@ -372,60 +373,48 @@ public class test {
 
     @Test
     public void loadAllDataToScaleSafely() throws IOException, InterruptedException {
-        String ip = "10.98.33.62";
+        String ip = "10.173.73.137";
 
-//        // 🔹 Bloque 1: Advanced Barcodes
-        SyncSDKIntf sync1 = SyncManager.getInstance();
-        sync1.SDK_Initialize();
+        // 🔹 Inicializar el SDK solo una vez
+        SyncSDKIntf sync = SyncManager.getInstance();
+        sync.SDK_Initialize();
         try {
+            // 🔹 Bloque 1: Advanced Barcodes
             SyncDataLoader loader = new SyncDataLoader();
-            loader.loadAdvancedBarcodes(
+
+            // 🔹 Bloque 2: PLU, etiquetas y parámetros del sistema
+            loader = new SyncDataLoader();
+            LabelsTransferService labelsService = new LabelsTransferService();
+
+            // 1️⃣ Cargar PLU
+            loader.loadPLU("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\plu_628_97.txt", ip);
+            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note1_628_97.txt", ip, 1);
+            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note2_628_97.txt", ip, 2);
+            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note3_628_97.txt", ip, 3);
+            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note4_628_97.txt", ip, 4);
+
+            // 2️⃣ Cargar etiquetas
+            List<String> labelFiles = labelsService.getLabelsFiles("C:\\Users\\Balanzas\\Desktop\\Supermercados\\Supermercados\\HIPER");
+            for (String label : labelFiles) {
+                loader.loadFormatLabel(label, ip, 111);
+                loader.loadBackgroundLabel(label, ip, 111);
+                loader.loadFileLabel(label, ip, 111);
+            }
+
+            Boolean resp = loader.loadAdvancedBarcodes(
                     "C:\\Users\\Balanzas\\Desktop\\prueba\\advancedcodetestnewsdk.txt",
                     ip
             );
-            System.out.println("✅ Advanced Barcodes cargados correctamente.");
-        } finally {
-            sync1.SDK_Finalize();
-        }
+            System.out.println("✅ Advanced Barcodes cargados correctamente."+ resp);
 
-//        // 🔹 Bloque 2: PLU, etiquetas y parámetros del sistema
-//        SyncSDKIntf sync2 = SyncManager.getInstance();
-//        sync2.SDK_Initialize();
-//        try {
-//            SyncDataLoader loader = new SyncDataLoader();
-//            LabelsTransferService labelsService = new LabelsTransferService();
-//
-//            // 1️⃣ Cargar PLU
-//            loader.loadPLU(
-//                    "C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\plu_628_97.txt",
-//                    ip
-//            );
-//            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note1_628_97.txt",ip,1);
-//            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note2_628_97.txt",ip,2);
-//            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note3_628_97.txt",ip,3);
-//            loader.loadNotes("C:\\Users\\Balanzas\\Desktop\\MARSOL\\HPRT\\pendings\\Note4_628_97.txt",ip,4);
-//
-////            // 2️⃣ Cargar etiquetas
-//            List<String> labelFiles = labelsService.getLabelsFiles(
-//                    "C:\\Users\\Balanzas\\Desktop\\labels"
-//            );
-//            for (String label : labelFiles) {
-//                loader.loadFormatLabel(label, ip, 111);
-//                loader.loadBackgroundLabel(label, ip, 111);
-//                loader.loadFileLabel(label, ip, 111);
-//            }
-//
-//            // 3️⃣ Cargar parámetros del sistema
-//            loader.loadSystemParameters(
-//                    "C:\\Users\\Balanzas\\Desktop\\systemparametersdownload2.txt",
-//                    ip,
-//                    111
-//            );
-//
-//            System.out.println("✅ PLU, etiquetas y parámetros cargados correctamente.");
-//        } finally {
-//            sync2.SDK_Finalize();
-//        }
+            // 3️⃣ Cargar parámetros del sistema
+            loader.loadSystemParameters("C:\\Users\\Balanzas\\Desktop\\systemparametersdownload2.txt", ip, 111);
+
+            System.out.println("✅ PLU, etiquetas y parámetros cargados correctamente.");
+        } finally {
+            // 🔹 Finalizar el SDK solo una vez
+            sync.SDK_Finalize();
+        }
 
         System.out.println("✅ Todos los datos cargados a la balanza con éxito.");
     }
@@ -492,6 +481,12 @@ public class test {
 
         System.out.println("✅ Todos los datos cargados a la balanza con éxito.");
     }
+
+
+
+
+
+
 
 
 

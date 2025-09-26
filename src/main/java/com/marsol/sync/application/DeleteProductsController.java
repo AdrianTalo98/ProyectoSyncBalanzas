@@ -104,5 +104,24 @@ public class DeleteProductsController {
 
     }
 
+    public void deleteAll(Scale scale){
+        logger.info("Comenzando proceso de eliminación de todos productos balanza -> {}",scale.getiP_Balanza());
+        try{
+            deleteScaleProductService.deleteFromScale2(scale);
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
+        }
+
+
+    }
+
+    public void deleteDpto(Scale scale, int dpto){
+        logger.info("Proceso para borrar un departamento -> {}",scale.getiP_Balanza());
+        try{
+            deleteScaleProductService.deleteDepto(scale,dpto);
+        } catch (RuntimeException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }
 

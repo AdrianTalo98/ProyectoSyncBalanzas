@@ -50,24 +50,36 @@ public class ProductService {
 		String endpoint = wmEndpoint+storeNbr;
 		return apiService.getData(endpoint,authEndpoint,user,pssw);
 	}
-	public String filtrarProductos(String productJSON,String infonutJSON){
-		JsonArray filteredArray = new JsonArray();
-		Map<Integer, Void> mapReal = new HashMap<>();
-		JsonArray jsonArrayProducts = JsonParser.parseString(productJSON).getAsJsonArray();
-		JsonArray jsonArrayInfonuts = JsonParser.parseString(infonutJSON).getAsJsonArray();
-		for(JsonElement jsonElement : jsonArrayInfonuts){
-			JsonObject infonut = jsonElement.getAsJsonObject();
-			int plu_nbr = infonut.get("plu_nbr").getAsInt();
-			mapReal.put(plu_nbr, null);
-		}
-		for(JsonElement jsonElement : jsonArrayProducts){
-			JsonObject product = jsonElement.getAsJsonObject();
-			int plu_nbr = product.get("plu_nbr").getAsInt();
-			if(mapReal.containsKey(plu_nbr)){
-				filteredArray.add(product);
-			}
-		}
-		Gson gson = new Gson();
+    public String filtrarProductos(String productJSON, String infonutJSON) {
+        JsonArray filteredArray = new JsonArray();
+        Map<Integer, Void> mapReal = new HashMap<>();
+        JsonArray jsonArrayProducts = JsonParser.parseString(productJSON).getAsJsonArray();
+        JsonArray jsonArrayInfonuts = JsonParser.parseString(infonutJSON).getAsJsonArray();
+
+        // Map con los PLU de infonuts
+        for (JsonElement jsonElement : jsonArrayInfonuts) {
+            JsonObject infonut = jsonElement.getAsJsonObject();
+            int plu_nbr = infonut.get("plu_nbr").getAsInt();
+            mapReal.put(plu_nbr, null);
+        }
+
+        // Filtrar productos
+        for (JsonElement jsonElement : jsonArrayProducts) {
+            JsonObject product = jsonElement.getAsJsonObject();
+            int plu_nbr = product.get("plu_nbr").getAsInt();
+
+            // 1. Debe existir en mapReal
+            // 2. El item_status_code debe ser distinto de "I"
+            if (mapReal.containsKey(plu_nbr)) {
+                String status = product.has("item_status_code") ? product.get("item_status_code").getAsString() : "";
+                if (!"I".equalsIgnoreCase(status)) {
+                    filteredArray.add(product);
+                }
+            }
+        }
+
+        Gson gson = new Gson();
         return gson.toJson(filteredArray);
-	}
+    }
+
 }

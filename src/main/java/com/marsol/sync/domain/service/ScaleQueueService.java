@@ -137,6 +137,7 @@ public class ScaleQueueService {
         while(!priorityQueue.isEmpty()) {
             Scale scale = priorityQueue.poll();
 
+            //si no es dual!
             if(!scale.isEsDual()){
                 if(scale != null) {
                     logger.info("Procesando balanza: {}", scale.getiP_Balanza());
@@ -162,7 +163,10 @@ public class ScaleQueueService {
                     logger.debug("Balanza {} eliminada del mapa de control de duplicados.",scale.getiP_Balanza());
                 }
 
-            }else{
+            }
+
+            //si es dual
+            else{
                 if(scale != null) {
                     logger.info("Procesando balanza: {}", scale.getiP_Balanza());
                     if(!ConnectionTest.sendPingRequest(scale.getiP_Balanza())){
@@ -224,6 +228,17 @@ public class ScaleQueueService {
                         dataTransformationService.transformDataNotes(scale);
                         dataTransformationService.transformDataPLUs(scale);
 
+                        //Cargar imágenes
+
+                        if(scale.isEsAutoservicio() && scale.isCargaLayout()){
+                            //si no es dual y hay carga de layout, se deben borrar si o si los productos y cargarlos nuevamente
+                            //ya que la logica dice que deben subirse las imagenes y luego con lac arga de plus
+                            //estas imagenes se cargan en las balanzas
+                            deleteProductsController.deleteAll(scale);
+                            imagesTransferService.cargarLayout(scale);
+                            scaleService.updateCargaLayout(scale);
+                        }
+
                         //Carga PLU y Notas
 
                         dataLoadingService.loadNotes(scale);
@@ -237,12 +252,6 @@ public class ScaleQueueService {
                         //Carga de etiquetas
                         labelsTransferService.loadLabels(scale);
 
-                        //Cargar imágenes
-
-                        if(scale.isEsAutoservicio()){
-                            imagesTransferService.cargarLayout(scale);
-                            scaleService.updateCargaLayout(scale);
-                        }
 
                         //Carga de publicidades
                         advertisingService.cargaPublicidad(scale);
@@ -254,6 +263,7 @@ public class ScaleQueueService {
                         scaleSet.remove(scale.getId());
                     }
 
+                    //si es dual
                     else {
                         // CASO EN EL QUE SEA UNA BALANZA DUAL
                         List<Scale> scaless = scaleService.getScalesByIP(scale.getiP_Balanza());
@@ -263,9 +273,14 @@ public class ScaleQueueService {
                             dataTransformationService.transformDataPLUs(s);
                         }
 
-                        barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
+                        for (Scale s : scaless) {
+                            if(s.isEsAutoservicio() && s.isCargaLayout()){
+                                deleteProductsController.deleteDpto(s,s.getDepartamento());
 
-                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+                                imagesTransferService.cargarLayout(s);
+                            }
+                        }
+                        scaleService.updateCargaLayout(scale);
 
                         //Carga PLU y Notas
 
@@ -275,15 +290,13 @@ public class ScaleQueueService {
                             dataLoadingService.loadPlu(s);
                         }
                         deleteProductsController.deleteProductsDual(scaless);
+
                         labelsTransferService.loadLabels(scale);
 
+                        barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
 
-                        for (Scale s : scaless) {
-                            if(s.isEsAutoservicio() && s.isCargaLayout()){
-                                imagesTransferService.cargarLayout(s);
-                            }
-                        }
-                        scaleService.updateCargaLayout(scale);
+                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+
                         advertisingService.cargaPublicidad(scale);
 
                         scaleService.updateCargaMaestra(scale);

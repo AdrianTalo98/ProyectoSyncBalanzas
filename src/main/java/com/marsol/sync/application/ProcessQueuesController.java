@@ -32,9 +32,9 @@ public class ProcessQueuesController {
             }
         });
     }
-    @Scheduled(fixedRateString = "60000")
+    @Scheduled(fixedRateString = "30000")
     public void processForcedQueue(){
-        logger.info("Evaluando si existe balanzas que requieran una cargaLayout o cargaMaestra.");
+        //logger.info("Evaluando si existe balanzas que requieran una cargaLayout o cargaMaestra.");
         try{
             scaleQueueService.processForcedUpdateQueue();
         }catch(Exception e){

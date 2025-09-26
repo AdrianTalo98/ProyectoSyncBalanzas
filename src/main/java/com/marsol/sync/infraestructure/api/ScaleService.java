@@ -117,7 +117,7 @@ public class ScaleService {
 			if(response.getStatusCode() == HttpStatus.OK){
 				Gson gson = new Gson();
 				try {
-					logger.info("[ScaleService] Solicitud de balanzas por Marca '" + marca + "' realizada exitosamente.");
+					//logger.info("[ScaleService] Solicitud de balanzas por Marca '" + marca + "' realizada exitosamente.");
 					return gson.toJson(response.getBody());
 				}catch (Exception e){
 					logger.error("[ScaleService] Error al convertir el cuerpo de la respuesta a JSON para la marca '" + marca);

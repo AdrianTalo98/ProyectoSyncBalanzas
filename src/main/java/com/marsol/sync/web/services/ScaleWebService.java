@@ -8,6 +8,7 @@ import com.marsol.sync.domain.service.DataLoadingService;
 import com.marsol.sync.domain.service.DataTransformationService;
 import com.marsol.sync.domain.service.ImagesTransferService;
 import com.marsol.sync.domain.service.LabelsTransferService;
+import com.marsol.sync.infraestructure.api.AutoservicioApiService;
 import com.marsol.sync.infraestructure.api.ScaleService;
 import com.marsol.sync.infraestructure.integration.SyncDataDownloader;
 import com.marsol.sync.infraestructure.integration.SyncDataLoader;
@@ -16,6 +17,10 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,9 +36,11 @@ public class ScaleWebService {
     private final DeleteProductsController deleteProductsController;
     private final DataTransformationService dataTransformationService;
     private final DataLoadingService dataLoadingService;
+    private final AutoservicioApiService autoservicioApiService;
 
 
-    public ScaleWebService(ScaleService scaleService, LabelsTransferService labelsTransferService, LabelTransfererController labelTransfererController, SyncDataDownloader syncDataDownloader, SyncDataLoader syncDataLoader, ImagesTransferService imagesTransferService, SystemParametersController systemParametersController, DeleteProductsController deleteProductsController, DataTransformationService dataTransformationService, DataLoadingService dataLoadingService) {
+
+    public ScaleWebService(ScaleService scaleService, LabelsTransferService labelsTransferService, LabelTransfererController labelTransfererController, SyncDataDownloader syncDataDownloader, SyncDataLoader syncDataLoader, ImagesTransferService imagesTransferService, SystemParametersController systemParametersController, DeleteProductsController deleteProductsController, DataTransformationService dataTransformationService, DataLoadingService dataLoadingService, AutoservicioApiService autoservicioApiService) {
         this.scaleService = scaleService;
         this.labelTransfererController = labelTransfererController;
         this.syncDataDownloader = syncDataDownloader;
@@ -43,6 +50,7 @@ public class ScaleWebService {
         this.deleteProductsController = deleteProductsController;
         this.dataTransformationService = dataTransformationService;
         this.dataLoadingService = dataLoadingService;
+        this.autoservicioApiService = autoservicioApiService;
     }
 
     public String obtenerMensaje() {
@@ -155,6 +163,11 @@ public class ScaleWebService {
 
                 // 🔽 Usas los archivos
                 syncDataDownloader.downloadPLU(tempFile.toString(), ipSource);
+
+                // BORRAMOS EL DEPARTAMENTO ANTERIOR, YA QUE NO LO QUIERO
+                Scale scaleTemp = scaleService.getScalesByIP(ipDst).get(0);
+                deleteProductsController.deleteDpto(scaleTemp,depto);
+
                 syncDataLoader.loadPLU(tempFile.toString(), ipDst);
 
                 syncDataDownloader.downloadNote(1, tempFileNote1.toString(), ipSource);
@@ -185,5 +198,83 @@ public class ScaleWebService {
         return true;
     }
 
+    private final String dbPath = "/usr/lib/balance-app/.dart_tool/app.db"; // ⚠️ cambia a la ruta real de tu SQLite
+
+    public boolean guardarUsuario(String ipBalanza, String usuario, String password, int rolInd) {
+        String url = "jdbc:sqlite:/usr/lib/balance-app/.dart_tool/app.db";
+
+        String sql = """
+        INSERT INTO OperatorTbl (ID, Password, Name, AuthorID, Permission, Islogin, loginTime)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(ID) DO UPDATE SET
+            Password = excluded.Password,
+            Name = excluded.Name,
+            AuthorID = excluded.AuthorID,
+            Permission = excluded.Permission,
+            Islogin = excluded.Islogin,
+            loginTime = excluded.loginTime;
+        """;
+
+        try (Connection conn = DriverManager.getConnection(url);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            int id = Integer.parseInt(usuario);  // Usamos "usuario" como ID numérico
+
+            ps.setInt(1, id);                   // ID
+            ps.setString(2, password);          // Password
+            ps.setString(3, usuario);           // Name (puedes cambiarlo)
+            ps.setString(4, "Marsol");          // AuthorID fijo
+            ps.setInt(5, rolInd);               // Permission
+            ps.setInt(6, 0);                    // Islogin (0 = no logueado)
+            ps.setLong(7, System.currentTimeMillis() / 1000); // loginTime (timestamp en segundos)
+
+            ps.executeUpdate();
+            return true;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+
+
+    // 👉 Versión para ejecutar un archivo SQL completo
+    public boolean ejecutarScript(Path scriptPath) {
+        String url = "jdbc:sqlite:" + dbPath;
+        try (Connection conn = DriverManager.getConnection(url);
+             Statement stmt = conn.createStatement()) {
+
+            String script = Files.readString(scriptPath);
+            for (String query : script.split(";")) {
+                if (!query.trim().isEmpty()) {
+                    stmt.execute(query.trim());
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+
+
+    //Cargar excel
+
+    public boolean cargaMasiva(Scale scale){
+
+        try{
+
+            //autoservicioApiService.createScale(scale);
+            scaleService.createScale(scale);
+            return true;
+
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+
+    }
 
 }

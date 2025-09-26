@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -45,27 +46,37 @@ public class ScaleDataReaderService {
         String scale_ip = scale.getiP_Balanza();
         File file_to_delete = new File(file_path);
         List<Integer> scale_products = new ArrayList<>();
-        if(scale_ip == null || scale_ip.isEmpty()){
+
+        if (scale_ip == null || scale_ip.isEmpty()) {
             throw new Exception("scale.getiP_Balanza() no puede ser nulo");
         }
 
         boolean success = syncDataDownloader.downloadPLU(file_path, scale_ip);
-        if(!success){
-            throw new RuntimeException("Error durante la obtención de PLUs de la balanza -> "+ scale_ip);
+        if (!success) {
+            throw new RuntimeException("Error durante la obtención de PLUs de la balanza -> " + scale_ip);
         }
-        try{
-            scale_products = FileReaderUtil.readFileAndMap(file_path, values -> Integer.parseInt(values[0]));
-            if(!scale_products.isEmpty()){
-                logger.info("Se obtuvo una lista de {} productos cargados en la balanza -> {}",scale_products.size(),scale_ip);
-                return scale_products;
-            }else{
-                logger.info("No existen productos cargados en la balanza {}",scale_ip);
-                throw new Exception("No existen productos cargados en la balanza "+scale_ip);
+
+        try {
+            // Verificamos primero si el archivo existe
+            if (!file_to_delete.exists()) {
+                logger.warn("El archivo {} no existe, se continuará sin productos -> {}", file_path, scale_ip);
+                return Collections.emptyList();
             }
-            //Eliminamos o no eliminamos el archivo? no lo sabemos señores.
-            //BLOQUE PARA ELIMINAR EL ARCHIVO.-.
+
+            scale_products = FileReaderUtil.readFileAndMap(file_path, values -> Integer.parseInt(values[0]));
+
+            if (!scale_products.isEmpty()) {
+                logger.info("Se obtuvo una lista de {} productos cargados en la balanza -> {}",
+                        scale_products.size(), scale_ip);
+            } else {
+                logger.info("No existen productos cargados en la balanza {}", scale_ip);
+            }
+
+            return scale_products;
+
         } catch (Exception e) {
-            throw new RuntimeException("Error en la lectura del archivo: "+file_path);
+            logger.error("Error leyendo archivo {}: {}", file_path, e.getMessage(), e);
+            throw new RuntimeException("Error en la lectura del archivo: " + file_path, e);
         }
     }
 

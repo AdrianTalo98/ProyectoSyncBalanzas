@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Configuraciones del sistema</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<!-- Navbar -->
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">⚙️ Configuraciones del Sistema</h2>
+
+    <!-- Mensajes -->
+    <div th:if="${msg}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${msg}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Configuración Masiva -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Carga Masiva de Usuarios</h5>
+                    <p class="card-text">Reemplaza todos los usuarios existentes con una nueva configuración masiva.</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalMasiva">Configurar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Configuración Individual -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Configuración Individual</h5>
+                    <p class="card-text">Agrega o modifica manualmente un usuario y su contraseña.</p>
+                    <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalSolitario">Configurar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Creación Masiva de Balanzas -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Creación Masiva de Balanzas</h5>
+                    <p class="card-text">Permite registrar múltiples balanzas cargando un archivo Excel.</p>
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalBalanzas">Subir Excel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Creación Masiva de Balanzas -->
+<div class="modal fade" id="modalBalanzas" tabindex="-1" aria-labelledby="modalBalanzasLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="modalBalanzasLabel">Creación Masiva de Balanzas</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    📂 Cargue un archivo Excel (.xlsx) con la información de las balanzas (Formato, Store, Nombre, Dpto, IP, etc.).
+                </div>
+                <form method="post" th:action="@{/configuraciones/guardarBalanzasMasivas}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Archivo Excel</label>
+                        <input type="file" class="form-control" name="balanzasFile" accept=".xls,.xlsx" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success">Subir Balanzas</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Ocultar alerts a los 5 segundos
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(alert => new bootstrap.Alert(alert).close());
+    }, 5000);
+</script>
+
+</body>
+</html>
