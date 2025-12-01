@@ -149,6 +149,13 @@ public class ScaleQueueService {
 
                     //Eliminación de productos obsoletos
                     deleteProductsController.deleteProducts(scale);
+
+                    //Creacion de los archivos a cargar; pienso que deben ir arriba estos!
+                    //Debemos verificar, si la api nos entrega menos del 80% de los productos
+                    //Cargados previamente no realizamos la carga, y mantenemos los productos anteiores
+                    //La idea es basicamente que siga con los datos anteriores; osea no forzara  que se
+                    //Guarden los nuevos plu.....
+
                     dataTransformationService.transformDataNotes(scale);
                     dataTransformationService.transformDataPLUs(scale);
 
@@ -230,28 +237,28 @@ public class ScaleQueueService {
 
                         //Cargar imágenes
 
-                        if(scale.isEsAutoservicio() && scale.isCargaLayout()){
-                            //si no es dual y hay carga de layout, se deben borrar si o si los productos y cargarlos nuevamente
-                            //ya que la logica dice que deben subirse las imagenes y luego con lac arga de plus
-                            //estas imagenes se cargan en las balanzas
-                            deleteProductsController.deleteAll(scale);
-                            imagesTransferService.cargarLayout(scale);
-                            scaleService.updateCargaLayout(scale);
+                        if(scale.isEsAutoservicio()){
+                            if(scale.isCargaMaestra() || scale.isCargaLayout()){
+                                deleteProductsController.deleteAll(scale);
+                                imagesTransferService.cargarLayout(scale);
+                                scaleService.updateCargaLayout(scale);
+                            }
                         }
 
                         //Carga PLU y Notas
 
                         dataLoadingService.loadNotes(scale);
                         dataLoadingService.loadPlu(scale);
+
+                        //Este borrado compara plu balanza y server...
                         deleteProductsController.deleteProducts(scale);
 
                         barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
 
-                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+                        systemParametersController.loadSystemParameters(scale);
 
                         //Carga de etiquetas
                         labelsTransferService.loadLabels(scale);
-
 
                         //Carga de publicidades
                         advertisingService.cargaPublicidad(scale);
@@ -266,36 +273,37 @@ public class ScaleQueueService {
                     //si es dual
                     else {
                         // CASO EN EL QUE SEA UNA BALANZA DUAL
-                        List<Scale> scaless = scaleService.getScalesByIP(scale.getiP_Balanza());
+                        List<Scale> scales = scaleService.getScalesByIP(scale.getiP_Balanza());
 
-                        for(Scale s : scaless){
+                        for(Scale s : scales){
                             dataTransformationService.transformDataNotes(s);
                             dataTransformationService.transformDataPLUs(s);
                         }
 
-                        for (Scale s : scaless) {
-                            if(s.isEsAutoservicio() && s.isCargaLayout()){
-                                deleteProductsController.deleteDpto(s,s.getDepartamento());
-
-                                imagesTransferService.cargarLayout(s);
+                        for (Scale s : scales) {
+                            if(s.isEsAutoservicio()){
+                                if(s.isCargaMaestra() || s.isCargaLayout()){
+                                    deleteProductsController.deleteDpto(s,s.getDepartamento());
+                                    imagesTransferService.cargarLayout(s);
+                                }
                             }
                         }
                         scaleService.updateCargaLayout(scale);
 
                         //Carga PLU y Notas
 
-                        for (Scale s : scaless) {
+                        for (Scale s : scales) {
                             // Accede a los atributos de cada Scale
                             dataLoadingService.loadNotes(s);
                             dataLoadingService.loadPlu(s);
                         }
-                        deleteProductsController.deleteProductsDual(scaless);
+                        deleteProductsController.deleteProductsDual(scales);
 
                         labelsTransferService.loadLabels(scale);
 
                         barCodeTransferController.loadAdvancedCode(scale.getiP_Balanza());
 
-                        systemParametersController.loadSystemParameters(scale.getiP_Balanza());
+                        systemParametersController.loadSystemParameters(scale);
 
                         advertisingService.cargaPublicidad(scale);
 

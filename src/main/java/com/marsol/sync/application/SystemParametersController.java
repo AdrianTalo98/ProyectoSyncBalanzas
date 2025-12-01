@@ -1,5 +1,6 @@
 package com.marsol.sync.application;
 
+import com.marsol.sync.domain.model.Scale;
 import com.marsol.sync.infraestructure.integration.SyncDataLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +23,9 @@ public class SystemParametersController {
         this.syncDataLoader = syncDataLoader;
     }
 
-    public void loadSystemParameters(String ip) {
+    public void loadSystemParameters(Scale scale) {
+        String ip = scale.getiP_Balanza();
+        String formato = scale.getFormato();
         try {
             syncDataLoader.loadSystemParameters(directory, ip, 111);
             logger.info("Carga de parámetros del sistema para IP {} completada.", ip);

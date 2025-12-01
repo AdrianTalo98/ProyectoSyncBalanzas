@@ -191,9 +191,19 @@ public class ScaleWebService {
 
         }
 
-        if(sysparameters !=null){
-            systemParametersController.loadSystemParameters(ipDst);
+        if (sysparameters != null) {
+            List<Scale> scales = scaleService.getScalesByIP(ipDst);
+
+            if (scales.isEmpty()) {
+                // Manejo del caso sin resultados (log, warning, etc.)
+                System.out.println("No se encontró ninguna balanza para la IP: " + ipDst);
+            }
+            else {
+                Scale scale = scales.get(0);
+                systemParametersController.loadSystemParameters(scale);
+            }
         }
+
 
         return true;
     }

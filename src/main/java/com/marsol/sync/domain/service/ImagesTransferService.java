@@ -127,6 +127,7 @@ public class ImagesTransferService {
             } catch (IOException e) {
                reintento++;
                logger.error("Error al subir la imagen {} , error: {} , reintento: {}",nombreArchivo, e.getMessage(), reintento);
+
                //Esperar un tiempo antes de volver a reintentar
                try{
                    Thread.sleep((long) timeout *reintento);

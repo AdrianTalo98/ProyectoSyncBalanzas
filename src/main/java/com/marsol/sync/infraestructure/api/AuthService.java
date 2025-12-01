@@ -4,13 +4,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -79,6 +77,48 @@ public class AuthService {
 			return null;
 		}
 	}
-	
+
+    public String getTokenNew(String endpoint, String username, String password) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+
+            // Encabezados
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+
+            // Cuerpo del request
+            String body = String.format(
+                    "grant_type=password&username=%s&password=%s&scope=&client_id=string&client_secret=********",
+                    username, password
+            );
+
+            HttpEntity<String> request = new HttpEntity<>(body, headers);
+
+            // Ejecutar el POST
+            ResponseEntity<Map> response = restTemplate.exchange(
+                    endpoint,
+                    HttpMethod.POST,
+                    request,
+                    Map.class
+            );
+
+            // Obtener el token de la respuesta
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                Object token = response.getBody().get("access_token");
+                if (token != null) {
+                    return token.toString();
+                } else {
+                    System.err.println("⚠️ No se encontró 'access_token' en la respuesta.");
+                }
+            } else {
+                System.err.println("⚠️ Error HTTP: " + response.getStatusCode());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return null; // En caso de error
+    }
 	
 }

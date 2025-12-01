@@ -35,9 +35,6 @@ import java.util.stream.Collectors;
 @Controller
 public class WebController {
 
-
-    private List<String> ips = List.of("192.168.2.239");
-
     private final SyncDataLoader syncDataLoader;
     private final SyncDataDownloader syncDataDownloader;
     private final ScaleWebService scaleWebService;

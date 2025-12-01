@@ -4,6 +4,18 @@
     <meta charset="UTF-8">
     <title>Lista de Balanzas</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* pequeño helper para el efecto "bloqueado" visual */
+        .blocked-option {
+            opacity: 0.5;
+        }
+        .forbidden-badge {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #dc3545; /* rojo bootstrap */
+            display: none; /* se mostrará dinámicamente */
+        }
+    </style>
 </head>
 <body class="bg-light">
 
@@ -25,6 +37,7 @@
                 </p>
             </div>
         </div>
+
         <!-- Nota -->
         <div class="row mb-4 mt-2">
             <div class="col-md-8 offset-md-2">
@@ -41,12 +54,15 @@
             <thead class="table-dark">
             <tr>
                 <th>Nombre</th>
+                <th>Formato</th>
                 <th>IP Address</th>
                 <th>Serial</th>
                 <th>Modelo</th>
+                <th>Marca</th>
                 <th>Store</th>
                 <th>Departamento</th>
                 <th>Autoservicio</th>
+                <th>EsDual</th>
                 <th>Status</th>
                 <th>lastUpdate</th>
             </tr>
@@ -54,6 +70,7 @@
             <tbody>
             <tr th:each="b : ${balanzas}">
                 <td th:text="${b.nombre}"></td>
+                <td th:text="${b.formato}"></td>
                 <td>
                     <a role="button"
                        href="#"
@@ -66,13 +83,15 @@
                 </td>
                 <td th:text="${b.numeroSerie}"></td>
                 <td th:text="${b.modelo}"></td>
+                <td th:text="${b.marca}"></td>
                 <td th:text="${b.store}"></td>
                 <td th:text="${b.departamento}"></td>
                 <td th:text="${b.esAutoservicio}"></td>
+                <td th:text="${b.esDual}"></td>
                 <td>
-          <span th:text="${b.status}"
-                th:classappend="${b.status == '1'} ? 'badge bg-success' : 'badge bg-danger'">
-          </span>
+                    <span th:text="${b.status}"
+                          th:classappend="${b.status == '1'} ? 'badge bg-success' : 'badge bg-danger'">
+                    </span>
                 </td>
                 <td th:text="${b.lastUpdate}"></td>
             </tr>
@@ -85,7 +104,10 @@
 <div class="modal fade" id="ipModal" tabindex="-1" aria-labelledby="ipModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow-lg">
-            <form method="get" action="/procesarIps" onsubmit="return mostrarSpinner()">
+
+            <!-- 🔥 CAMBIO: SE AGREGA id="mainForm" -->
+            <form id="mainForm" method="get" action="/procesarIps" onsubmit="return mostrarSpinner()">
+
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="ipModalLabel">
                         Opciones para la IP: <span id="modalIpText" class="fw-bold"></span>
@@ -94,50 +116,79 @@
                 </div>
 
                 <div class="modal-body">
+
                     <!-- Estado de conexión -->
                     <div id="pingStatus" class="alert alert-secondary text-center" role="alert">
                         Verificando conexión...
                     </div>
 
-                    <!-- Checkboxes -->
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="etiquetas" value="true" id="etiquetas">
-                        <label class="form-check-label" for="etiquetas">Carga de etiquetas</label>
+                    <!-- SWITCH: RESPALDO SERVIDOR -->
+                    <div class="mt-3 p-3 border rounded bg-light">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="serverBackupSwitch" name="serverBackupSwitch">
+                            <label class="form-check-label fw-bold" for="serverBackupSwitch">
+                                Respaldos desde el servidor
+                            </label>
+                        </div>
+                        <small class="text-muted d-block ms-1">
+                            Actívalo para usar respaldos del servidor. No eliges otra balanza como origen.
+                        </small>
                     </div>
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="codigos" value="true" id="codigos">
-                        <label class="form-check-label" for="codigos">Carga de Códigos de Barra Avanzados</label>
-                    </div>
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="imagenes" value="true" id="imagenes">
-                        <label class="form-check-label" for="imagenes">Cargar Imágenes</label>
-                    </div>
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="plu" value="true" id="plu">
-                        <label class="form-check-label" for="plu">Carga PLU y Notas</label>
-                    </div>
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="sysparameters" value="true" id="sysparameters">
-                        <label class="form-check-label" for="sysparameters">Cargar Parámetros del Sistema</label>
+
+                    <!-- CHECKBOXES DE ACCIONES -->
+                    <div class="mt-4">
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="etiquetas" value="true" id="etiquetas">
+                            <label class="form-check-label" for="etiquetas">Carga de etiquetas</label>
+                        </div>
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="codigos" value="true" id="codigos">
+                            <label class="form-check-label" for="codigos">Carga de Códigos de Barra Avanzados</label>
+                        </div>
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="imagenes" value="true" id="imagenes">
+                            <label class="form-check-label" for="imagenes">Cargar Imágenes</label>
+                        </div>
+
+                        <!-- BLOQUE PLU -->
+                        <div class="form-check mb-2" id="pluWrapper">
+                            <input class="form-check-input" type="checkbox" name="plu" value="true" id="plu">
+                            <label class="form-check-label" for="plu">
+                                Carga PLU y Notas
+                            </label>
+                            <span id="pluForbidden" class="ms-2 forbidden-badge">
+                                ❌ No disponible con respaldo del servidor
+                            </span>
+                        </div>
+
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="sysparameters" value="true" id="sysparameters">
+                            <label class="form-check-label" for="sysparameters">Cargar Parámetros del Sistema</label>
+                        </div>
                     </div>
 
                     <!-- IP destino -->
                     <input type="hidden" name="ipDest" id="ipDestInput">
 
-                    <!-- Buscador + Select de origen -->
-                    <div class="mt-4">
+                    <!-- BLOQUE: SELECCIONAR OTRA BALANZA COMO ORIGEN -->
+                    <div class="mt-4" id="origenWrapper">
                         <label for="ipFilter" class="form-label fw-bold">Buscar balanza por IP</label>
                         <input type="text" id="ipFilter" class="form-control mb-2" placeholder="Filtrar IP...">
 
                         <label for="balanzaOrigenSelect" class="form-label fw-bold">Balanza de origen</label>
-                        <select id="balanzaOrigenSelect" name="ipSource" class="form-select" required>
+                        <select id="balanzaOrigenSelect" name="ipSource" class="form-select">
                             <option value="" selected disabled>Seleccione una balanza</option>
                             <option th:each="b : ${balanzas}"
                                     th:value="${b.iP_Balanza}"
-                                    th:text="${b.iP_Balanza + ' - Departamento ' + b.departamento}">
-                            </option>
+                                    th:text="${b.iP_Balanza + ' - Departamento ' + b.departamento}"></option>
                         </select>
                     </div>
+
+                    <!-- Para el backend -->
+                    <input type="hidden" name="useServerBackup" id="useServerBackupInput" value="false">
 
                     <!-- Campos ocultos adicionales -->
                     <input type="hidden" name="store" id="storeInput">
@@ -158,77 +209,161 @@
 
 <script>
     function mostrarSpinner() {
-      const submitBtn = document.getElementById("submitBtn");
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-        Cargando...
-      `;
-      return true;
+        const submitBtn = document.getElementById("submitBtn");
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            Cargando...
+        `;
+        return true;
     }
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
-    // Usamos el evento nativo de Bootstrap para poblar y chequear al abrir el modal
+    // ============================================================
+    // Al abrir modal
+    // ============================================================
     const ipModalEl = document.getElementById('ipModal');
     ipModalEl.addEventListener('show.bs.modal', (event) => {
-      const trigger = event.relatedTarget; // <a ...> que abrió el modal
-      if (!trigger) return;
 
-      const ip    = trigger.getAttribute('data-ip');
-      const store = trigger.getAttribute('data-store');
-      const depto = trigger.getAttribute('data-depto');
-      const auto  = trigger.getAttribute('data-auto');
+        const trigger = event.relatedTarget;
+        if (!trigger) return;
 
-      // Setear campos/labels
-      document.getElementById('modalIpText').textContent = ip;
-      document.getElementById('ipDestInput').value = ip;
-      document.getElementById('storeInput').value = store;
-      document.getElementById('deptoInput').value = depto;
-      document.getElementById('autoservicioInput').value = auto;
+        const ip    = trigger.getAttribute('data-ip');
+        const store = trigger.getAttribute('data-store');
+        const depto = trigger.getAttribute('data-depto');
+        const auto  = trigger.getAttribute('data-auto');
 
-      // Reset estado
-      const statusDiv = document.getElementById('pingStatus');
-      statusDiv.className = 'alert alert-secondary text-center';
-      statusDiv.textContent = 'Verificando conexión...';
+        document.getElementById('modalIpText').textContent = ip;
+        document.getElementById('ipDestInput').value = ip;
+        document.getElementById('storeInput').value = store;
+        document.getElementById('deptoInput').value = depto;
+        document.getElementById('autoservicioInput').value = auto;
 
-      // Ping
-      fetch(`/ping?ip=${encodeURIComponent(ip)}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.alive) {
-            statusDiv.className = 'alert alert-success text-center';
-            statusDiv.textContent = `✅ La balanza ${ip} está en línea`;
-          } else {
-            statusDiv.className = 'alert alert-danger text-center';
-            statusDiv.textContent = `❌ La balanza ${ip} no responde`;
-          }
-        })
-        .catch(() => {
-          statusDiv.className = 'alert alert-warning text-center';
-          statusDiv.textContent = '⚠️ Error al verificar la conexión';
-        });
+        const statusDiv = document.getElementById('pingStatus');
+        statusDiv.className = 'alert alert-secondary text-center';
+        statusDiv.textContent = 'Verificando conexión...';
+
+        fetch(`/ping?ip=${encodeURIComponent(ip)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.alive) {
+                    statusDiv.className = 'alert alert-success text-center';
+                    statusDiv.textContent = `✅ La balanza ${ip} está en línea`;
+                } else {
+                    statusDiv.className = 'alert alert-danger text-center';
+                    statusDiv.textContent = `❌ La balanza ${ip} no responde`;
+                }
+            })
+            .catch(() => {
+                statusDiv.className = 'alert alert-warning text-center';
+                statusDiv.textContent = '⚠️ Error al verificar la conexión';
+            });
+
+        // Reset visual
+        const serverBackupSwitch   = document.getElementById('serverBackupSwitch');
+        const useServerBackupInput = document.getElementById('useServerBackupInput');
+        const origenWrapper        = document.getElementById('origenWrapper');
+        const balanzaOrigenSelect  = document.getElementById('balanzaOrigenSelect');
+        const ipFilter             = document.getElementById('ipFilter');
+        const pluCheckbox          = document.getElementById('plu');
+        const pluWrapper           = document.getElementById('pluWrapper');
+        const pluForbidden         = document.getElementById('pluForbidden');
+
+        serverBackupSwitch.checked = false;
+        useServerBackupInput.value = "false";
+
+        origenWrapper.classList.remove('opacity-50', 'pe-none');
+        balanzaOrigenSelect.disabled = false;
+        ipFilter.disabled = false;
+
+        pluCheckbox.disabled = false;
+        pluWrapper.classList.remove('blocked-option');
+        pluForbidden.style.display = 'none';
+
+        ipFilter.value = "";
+        balanzaOrigenSelect.selectedIndex = 0;
+
+        for (const opt of balanzaOrigenSelect.options) {
+            opt.style.display = '';
+        }
     });
 
-    // Filtro de IPs en el select del modal
-    document.addEventListener('DOMContentLoaded', () => {
-      const filterInput = document.getElementById('ipFilter');
-      const select = document.getElementById('balanzaOrigenSelect');
-      if (!filterInput || !select) return;
 
-      filterInput.addEventListener('input', () => {
-        const q = filterInput.value.toLowerCase();
-        for (const opt of select.options) {
-          if (opt.value === '') continue; // mantener placeholder
-          const t = opt.text.toLowerCase();
-          opt.style.display = t.includes(q) ? '' : 'none';
-        }
-        // si la opción seleccionada quedó oculta, resetea selección
-        if (select.selectedIndex > 0 && select.options[select.selectedIndex].style.display === 'none') {
-          select.selectedIndex = 0;
-        }
-      });
+    // ============================================================
+    // Lógica del switch + CAMBIO DE RUTA
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const serverBackupSwitch   = document.getElementById('serverBackupSwitch');
+        const useServerBackupInput = document.getElementById('useServerBackupInput');
+        const origenWrapper        = document.getElementById('origenWrapper');
+        const balanzaOrigenSelect  = document.getElementById('balanzaOrigenSelect');
+        const ipFilter             = document.getElementById('ipFilter');
+        const pluCheckbox          = document.getElementById('plu');
+        const pluWrapper           = document.getElementById('pluWrapper');
+        const pluForbidden         = document.getElementById('pluForbidden');
+
+        const form = document.getElementById("mainForm");
+
+        serverBackupSwitch.addEventListener('change', () => {
+
+            if (serverBackupSwitch.checked) {
+                useServerBackupInput.value = "true";
+
+                // 🔥 CAMBIO DE RUTA A /procesarBackup
+                form.action = "/procesarBackup";
+
+                origenWrapper.classList.add('opacity-50', 'pe-none');
+                balanzaOrigenSelect.disabled = true;
+                ipFilter.disabled = true;
+
+                pluCheckbox.checked = false;
+                pluCheckbox.disabled = true;
+                pluWrapper.classList.add('blocked-option');
+                pluForbidden.style.display = 'inline';
+
+            } else {
+                useServerBackupInput.value = "false";
+
+                // 🔥 RUTA NORMAL
+                form.action = "/procesarIps";
+
+                origenWrapper.classList.remove('opacity-50', 'pe-none');
+                balanzaOrigenSelect.disabled = false;
+                ipFilter.disabled = false;
+
+                pluCheckbox.disabled = false;
+                pluWrapper.classList.remove('blocked-option');
+                pluForbidden.style.display = 'none';
+            }
+        });
+
+
+        // ========================================================
+        // Filtro de IP en el select del modal
+        // ========================================================
+        ipFilter.addEventListener('input', () => {
+            const q = ipFilter.value.toLowerCase();
+            for (const opt of balanzaOrigenSelect.options) {
+                if (opt.value === '') {
+                    opt.style.display = '';
+                    continue;
+                }
+                const t = opt.text.toLowerCase();
+                opt.style.display = t.includes(q) ? '' : 'none';
+            }
+
+            if (
+                balanzaOrigenSelect.selectedIndex > 0 &&
+                balanzaOrigenSelect.options[balanzaOrigenSelect.selectedIndex].style.display === 'none'
+            ) {
+                balanzaOrigenSelect.selectedIndex = 0;
+            }
+        });
+
     });
 </script>
 

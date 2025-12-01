@@ -114,6 +114,36 @@ public class ApiService<T>{
 		}
     }
 
+    public String getDataNew(String endpoint, String authEndpoint, String user, String passw) {
+        String token = authService.getTokenNew(authEndpoint, user, passw);
+        logger.info("[ApiService] 🔑 Token obtenido: {}", token);
+
+        if (token == null) {
+            logger.error("[ApiService] ❌ Error al obtener el token");
+            return "Error al obtener el token";
+        }
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
+            headers.setBearerAuth(token);
+
+            HttpEntity<String> request = new HttpEntity<>(headers);
+            ResponseEntity<String> response = restTemplate.exchange(endpoint, HttpMethod.GET, request, String.class);
+
+            logger.info("[ApiService] HTTP Status: {}", response.getStatusCode());
+            logger.info("[ApiService] Body: {}", response.getBody());
+
+            return response.getBody();
+
+        } catch (Exception e) {
+            logger.error("[ApiService] ❗ Error en request: ", e);
+            return "Error: " + e.getMessage();
+        }
+    }
+
+
+
 	/*
 		Esta función implementa el método HTTP POST
 	 */

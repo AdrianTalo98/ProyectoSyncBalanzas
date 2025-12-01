@@ -66,6 +66,8 @@ public class DeleteProductsController {
         }
     }
 
+
+
     public void deleteProductsDual(List<Scale> scales) throws Exception {
         logger.info("Comenzando proceso de eliminación balanzas Dual");
 
